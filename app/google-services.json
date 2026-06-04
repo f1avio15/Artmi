@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "528140511405",
+    "project_id": "artmi-2a6d6",
+    "storage_bucket": "artmi-2a6d6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:528140511405:android:7b428df02de52a3e49fe24",
+        "android_client_info": {
+          "package_name": "com.example.artmi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8u1cjIW_xpXd-I2P0V_txraRmZmIxB_U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
