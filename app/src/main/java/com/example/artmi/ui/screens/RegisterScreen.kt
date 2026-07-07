@@ -34,18 +34,51 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import com.example.artmi.navigation.Screen
 import com.example.artmi.ui.theme.ArtmiTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.CircularProgressIndicator
+import com.example.artmi.viewmodel.AuthState
+import com.example.artmi.viewmodel.AuthViewModel
 
-// Custom Colors
-val ArtistPurple = Color(0xFF7C4DFF)
-val BuyerTeal = Color(0xFF00B8A9)
-val CreamBackground = Color(0xFFFFFBF5)
+//Custom colours
+// These are now handled in the theme but imported for direct use if needed
 
 @Composable
-fun RegisterScreen(navController: NavController) {
+fun RegisterScreen(
+    navController: NavController,
+    authViewModel: AuthViewModel = viewModel()
+) {
+    val authState by authViewModel.authState.collectAsState()
 
+    LaunchedEffect(authState) {
+        if (authState is AuthState.Success) {
+            navController.navigate(Screen.Dashboard.route) {
+                popUpTo(Screen.Register.route) {
+                    inclusive = true
+                }
+            }
+        }
+    }
+
+    RegisterContent(
+        authState = authState,
+        onRegister = { fullName, email, password, role ->
+            authViewModel.register(fullName, email, password, role)
+        },
+        onNavigateToLogin = {
+            authViewModel.clearState()
+            navController.navigate(Screen.Login.route)
+        }
+    )
+}
+
+@Composable
+fun RegisterContent(
+    authState: AuthState,
+    onRegister: (String, String, String, String) -> Unit,
+    onNavigateToLogin: () -> Unit
+) {
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -54,11 +87,13 @@ fun RegisterScreen(navController: NavController) {
     var selectedRole by remember { mutableStateOf("Artist") }
 
     val roles = listOf("Artist", "Buyer")
+    val isLoading = authState is AuthState.Loading
+    val errorMessage = (authState as? AuthState.Error)?.message
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CreamBackground)
+            .background(MaterialTheme.colorScheme.background)
     ) {
 
         Column(
@@ -71,8 +106,8 @@ fun RegisterScreen(navController: NavController) {
 
             Icon(
                 imageVector = Icons.Default.Brush,
-                contentDescription = "Artmi Logo",
-                tint = ArtistPurple,
+                contentDescription = "ArtMi Logo",
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(72.dp)
             )
 
@@ -81,7 +116,7 @@ fun RegisterScreen(navController: NavController) {
             Text(
                 text = "Create Account",
                 style = MaterialTheme.typography.headlineMedium,
-                color = ArtistPurple
+                color = MaterialTheme.colorScheme.primary
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -94,7 +129,7 @@ fun RegisterScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Full Name
+            //Name
             OutlinedTextField(
                 value = fullName,
                 onValueChange = { fullName = it },
@@ -109,7 +144,7 @@ fun RegisterScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Email
+            //Email
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
@@ -233,9 +268,9 @@ fun RegisterScreen(navController: NavController) {
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor =
                                 if (role == "Artist")
-                                    ArtistPurple
+                                    MaterialTheme.colorScheme.primary
                                 else
-                                    BuyerTeal
+                                    MaterialTheme.colorScheme.secondary
                         )
                     )
                 }
@@ -243,35 +278,62 @@ fun RegisterScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(32.dp))
 
+            errorMessage?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+
             Button(
                 onClick = {
-                    // Registration Logic Here
+                    if (password == confirmPassword) {
+                        onRegister(
+                            fullName,
+                            email,
+                            password,
+                            selectedRole
+                        )
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ArtistPurple
-                )
+                    containerColor = MaterialTheme.colorScheme.primary
+                ),
+                enabled = fullName.isNotBlank() &&
+                        email.isNotBlank() &&
+                        password.isNotBlank() &&
+                        confirmPassword.isNotBlank() &&
+                        password == confirmPassword &&
+                        !isLoading
             ) {
-                Text("Create Account")
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = "Create Account",
+                        color = Color.White
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             TextButton(
-                onClick = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Register.route) {
-                            inclusive = true
-                        }
-                    }
-                }
+                onClick = onNavigateToLogin,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             ) {
                 Text(
                     text = "Already have an account? Sign In",
-                    color = ArtistPurple
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -282,8 +344,10 @@ fun RegisterScreen(navController: NavController) {
 @Composable
 fun RegisterScreenPreview() {
     ArtmiTheme {
-        RegisterScreen(
-            navController = rememberNavController()
+        RegisterContent(
+            authState = AuthState.Idle,
+            onRegister = { _, _, _, _ -> },
+            onNavigateToLogin = {}
         )
     }
 }

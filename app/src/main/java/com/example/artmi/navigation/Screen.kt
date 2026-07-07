@@ -12,6 +12,8 @@ sealed class Screen(val route: String) {
 
     object Dashboard : Screen("dashboard")
 
+    object Profile : Screen("profile")
+
     object UploadArtwork : Screen("upload_artwork")
 
     object ArtworkDetail :

@@ -54,7 +54,7 @@ fun SplashScreen(navController: NavController) {
 
         delay(1500)
 
-        // navigate to login screen
+        // navigate to log in screen
         navController.navigate(Screen.Login.route) {
 
             // remove splash from backstack
