@@ -31,4 +31,24 @@ sealed class Screen(val route: String) {
             return "edit_artwork/$artworkId"
         }
     }
+
+    object ChatList : Screen("chat_list")
+    
+    object ChatDetail : Screen("chat_detail/{chatId}/{otherUserName}") {
+        fun passChatInfo(chatId: String, otherUserName: String): String {
+            val encodedName = android.net.Uri.encode(otherUserName)
+            return "chat_detail/$chatId/$encodedName"
+        }
+    }
+
+    object MyArtworks : Screen("my_artworks")
+    object EditProfile : Screen("edit_profile")
+    object PurchasedArt : Screen("purchased_art")
+    object Settings : Screen("settings")
+
+    object MpesaPayment : Screen("mpesa_payment/{artworkId}/{amount}") {
+        fun passPaymentDetails(artworkId: String, amount: String): String {
+            return "mpesa_payment/$artworkId/$amount"
+        }
+    }
 }

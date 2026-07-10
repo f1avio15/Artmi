@@ -15,6 +15,13 @@ import com.example.artmi.ui.screens.DashboardScreen
 import com.example.artmi.ui.screens.UploadArtworkScreen
 import com.example.artmi.ui.screens.ArtworkDetailScreen
 import com.example.artmi.ui.screens.ProfileScreen
+import com.example.artmi.ui.screens.ChatListScreen
+import com.example.artmi.ui.screens.ChatDetailScreen
+import com.example.artmi.ui.screens.MyArtworksScreen
+import com.example.artmi.ui.screens.EditProfileScreen
+import com.example.artmi.ui.screens.PurchasedArtScreen
+import com.example.artmi.ui.screens.SettingsScreen
+import com.example.artmi.ui.screens.MpesaPaymentScreen
 
 
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -92,6 +99,57 @@ fun ArtmiNavGraph(navController: NavHostController) {
         ) { backStack ->
             val artworkId = backStack.arguments?.getString("artworkId") ?: ""
             EditArtworkScreen(navController, artworkId, authViewModel, mediaViewModel)
+        }
+
+        // Chat List Screen
+        composable(route = Screen.ChatList.route) {
+            ChatListScreen(navController, authViewModel)
+        }
+
+        // Chat Detail Screen
+        composable(
+            route = Screen.ChatDetail.route,
+            arguments = listOf(
+                navArgument("chatId") { type = NavType.StringType },
+                navArgument("otherUserName") { type = NavType.StringType }
+            )
+        ) { backStack ->
+            val chatId = backStack.arguments?.getString("chatId") ?: ""
+            val otherUserName = backStack.arguments?.getString("otherUserName") ?: ""
+            ChatDetailScreen(navController, chatId, otherUserName, authViewModel)
+        }
+
+        // My Artworks Screen
+        composable(route = Screen.MyArtworks.route) {
+            MyArtworksScreen(navController, authViewModel, mediaViewModel)
+        }
+
+        // Edit Profile Screen
+        composable(route = Screen.EditProfile.route) {
+            EditProfileScreen(navController, authViewModel)
+        }
+
+        // Purchased Art Screen
+        composable(route = Screen.PurchasedArt.route) {
+            PurchasedArtScreen(navController)
+        }
+
+        // Settings Screen
+        composable(route = Screen.Settings.route) {
+            SettingsScreen(navController)
+        }
+
+        // M-Pesa Payment Screen
+        composable(
+            route = Screen.MpesaPayment.route,
+            arguments = listOf(
+                navArgument("artworkId") { type = NavType.StringType },
+                navArgument("amount") { type = NavType.StringType }
+            )
+        ) { backStack ->
+            val artworkId = backStack.arguments?.getString("artworkId") ?: ""
+            val amount = backStack.arguments?.getString("amount") ?: "0"
+            MpesaPaymentScreen(navController, artworkId, amount)
         }
     }
 }

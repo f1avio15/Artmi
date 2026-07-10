@@ -11,8 +11,11 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +32,9 @@ import com.example.artmi.navigation.Screen
 import com.example.artmi.ui.components.AppBottomBar
 import com.example.artmi.ui.theme.ArtmiTheme
 import com.example.artmi.viewmodel.AuthViewModel
+import com.example.artmi.viewmodel.MediaState
 import com.example.artmi.viewmodel.MediaViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,10 +44,29 @@ fun ProfileScreen(
     mediaViewModel: MediaViewModel = viewModel()
 ) {
     val profile by authViewModel.currentProfile.collectAsState()
+    val mediaState by mediaViewModel.mediaState.collectAsState()
     val isBuyer = profile?.userRole() == UserRole.BUYER
     val roleColor = if (isBuyer) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+    
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(mediaState) {
+        if (mediaState is MediaState.Success) {
+            scope.launch {
+                snackbarHostState.showSnackbar((mediaState as MediaState.Success).message)
+            }
+            mediaViewModel.clearState()
+        } else if (mediaState is MediaState.Error) {
+            scope.launch {
+                snackbarHostState.showSnackbar((mediaState as MediaState.Error).message)
+            }
+            mediaViewModel.clearState()
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Profile") },
@@ -121,21 +145,24 @@ fun ProfileScreen(
                 icon = Icons.Default.Edit,
                 title = "Edit Profile",
                 accentColor = roleColor,
-                onClick = { /* TODO */ }
+                onClick = { navController.navigate(Screen.EditProfile.route) }
             )
             
             ProfileMenuItem(
                 icon = Icons.Default.GridView,
                 title = if (isBuyer) "Purchased Art" else "My Artworks",
                 accentColor = roleColor,
-                onClick = { /* TODO */ }
+                onClick = { 
+                    if (isBuyer) navController.navigate(Screen.PurchasedArt.route)
+                    else navController.navigate(Screen.MyArtworks.route)
+                }
             )
 
             ProfileMenuItem(
                 icon = Icons.Default.Settings,
                 title = "Settings",
                 accentColor = roleColor,
-                onClick = { /* TODO */ }
+                onClick = { navController.navigate(Screen.Settings.route) }
             )
 
             if (!isBuyer) {

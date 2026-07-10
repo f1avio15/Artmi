@@ -1,7 +1,6 @@
 package com.example.artmi.ui.screens
 
 import android.net.Uri
-import android.view.RoundedCorner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -17,13 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Description
@@ -55,7 +54,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,7 +66,6 @@ import com.example.artmi.ui.components.AppBottomBar
 import com.example.artmi.viewmodel.AuthViewModel
 import com.example.artmi.viewmodel.MediaState
 import com.example.artmi.viewmodel.MediaViewModel
-import kotlin.contracts.contract
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UploadArtworkScreen(navController: NavController,
@@ -82,6 +79,7 @@ fun UploadArtworkScreen(navController: NavController,
     val context = LocalContext.current
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Painted artwork") }
     var isPublic by remember { mutableStateOf(true) }
     var mediaUri by remember { mutableStateOf<Uri?>(null) }
@@ -250,18 +248,42 @@ fun UploadArtworkScreen(navController: NavController,
                 minLines = 3, modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             )
+            OutlinedTextField(
+                value = price,
+                onValueChange = { price = it },
+                label = { Text("Price (KES)") },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.AttachMoney,
+                        null
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
             // TODO : add category picker, public toggle , btn
             Text(
                 "Category", style = MaterialTheme.typography.labelSmall,
                 color = roleColor
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                categories.forEach { cat ->
-                    FilterChip(
-                        selected = category == cat,
-                        onClick = { category = cat },
-                        label = { Text(cat) }
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    categories.take(2).forEach { cat ->
+                        FilterChip(
+                            selected = category == cat,
+                            onClick = { category = cat },
+                            label = { Text(cat) }
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    categories.drop(2).forEach { cat ->
+                        FilterChip(
+                            selected = category == cat,
+                            onClick = { category = cat },
+                            label = { Text(cat) }
+                        )
+                    }
                 }
             }
 // visibility toggle - switch on for isPublic off for private
@@ -327,13 +349,14 @@ fun UploadArtworkScreen(navController: NavController,
                             uploadMedia(
                                 context, title, description, category,
                                 isPublic, uri,
-                                ownerName = profile?.fullname ?: "Anonymous"
+                                ownerName = profile?.fullname ?: "Anonymous",
+                                price = price.toDoubleOrNull() ?: 0.0
                             )
                         }
                     }
                 },
                 enabled = title.isNotBlank() && description.isNotBlank() &&
-                        mediaUri != null && !isLoading,
+                        price.isNotBlank() && mediaUri != null && !isLoading,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(

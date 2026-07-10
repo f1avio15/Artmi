@@ -17,19 +17,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -53,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -97,9 +108,12 @@ fun DashboardScreen(navController: NavController,
     
     // Theme color based on role
     val roleColor = if (isBuyer) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+    val lightBackgroundColor = if (isBuyer) Color(0xFFF5F8FF) else Color(0xFFFFF5F8)
     
     // filtering for assets
     var selectedTab by remember { mutableStateOf(0) }
+    var search by remember { mutableStateOf("") }
+    
     // initial state of our drawer
     val drawerScope = rememberDrawerState(
         initialValue = DrawerValue.Closed)
@@ -111,13 +125,20 @@ fun DashboardScreen(navController: NavController,
      else
         listOf("Public","My Files")
     // tagging tab view by list position == start is 0
-    val displayList = when {
+    val initialList = when {
         isBuyer && selectedTab == 0 -> allMedia
         isBuyer && selectedTab == 1 -> publicMedia
         isBuyer && selectedTab == 2 -> myMedia
         !isBuyer && selectedTab == 0 -> publicMedia
         else -> myMedia
     }
+    
+    val displayList = initialList.filter {
+        it.title.contains(search, ignoreCase = true) ||
+        it.category.contains(search, ignoreCase = true) ||
+        it.ownerName.contains(search, ignoreCase = true)
+    }
+    
     ModalNavigationDrawer(
         drawerState = drawerScope,
         drawerContent = {
@@ -130,6 +151,10 @@ fun DashboardScreen(navController: NavController,
                 onProfileClick = {
                     scope.launch { drawerScope.close() }
                     navController.navigate(Screen.Profile.route)
+                },
+                onMessagesClick = {
+                    scope.launch { drawerScope.close() }
+                    navController.navigate(Screen.ChatList.route)
                 },
                 onLogoutClick ={
                     scope.launch { drawerScope.close() }
@@ -151,6 +176,11 @@ fun DashboardScreen(navController: NavController,
                         onClick = {scope.launch { drawerScope.open() }}
                     ){ Icon(Icons.Default.Menu,
                         "Menu") } },
+                    actions = {
+                        IconButton(onClick = { navController.navigate(Screen.ChatList.route) }) {
+                            Icon(Icons.Default.Mail, "Messages")
+                        }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface
                     )
@@ -170,80 +200,129 @@ fun DashboardScreen(navController: NavController,
                     accentColor = roleColor
                 )
             },
-            containerColor = MaterialTheme.colorScheme.background
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = { navController.navigate(Screen.UploadArtwork.route) },
+                    containerColor = roleColor,
+                    contentColor = Color.White
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Upload Artwork")
+                }
+            },
+            containerColor = lightBackgroundColor
         ){ padding ->
-            Column(
-                modifier=Modifier.fillMaxSize().padding(padding)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Role badge .
-                Row(
-                    modifier=Modifier.fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ){
-                    Icon(
-                        Icons.Default.Brush,
-                        null,
-                        tint=roleColor,
-                        modifier=Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
+                item {
                     Text(
-                        "Hi ${profile?.fullname ?: ""}. " +
-                                if (isBuyer) "Buyer" else "Artist",
-                        style=MaterialTheme.typography.labelSmall,
-                        color= roleColor
+                        text = "Welcome to ArtMi 👋",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = roleColor,
+                        fontWeight = FontWeight.Bold
                     )
                 }
-//tabs
-                TabRow(
-                    selectedTabIndex = selectedTab,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = roleColor,
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+
+                item {
+                    // Role badge
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Brush,
+                            null,
+                            tint = roleColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Hi ${profile?.fullname ?: ""}. " +
+                                    if (isBuyer) "Buyer" else "Artist",
+                            style = MaterialTheme.typography.labelSmall,
                             color = roleColor
                         )
                     }
-                ) {
-                    tabs.forEachIndexed { index, string ->
-                        Tab(
-                            selected = selectedTab == index,
-                            onClick = {selectedTab = index},
-                            text = {Text(string)},
-                            selectedContentColor = roleColor,
-                            unselectedContentColor = Color.Gray
-                        )
-                    }
                 }
-                // list of media cards
-                if(displayList.isEmpty()) {
-                    Box(modifier=Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center){
-                        Text("No media items to display",
-                            color=roleColor)
-                    }
-                } else {
-// lazy columns display a scrollable list
-                    LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier=Modifier.fillMaxSize()
-                    ){
-                        items(displayList){item ->
-                            MediaListCard(
-                                item = item,
-                                accentColor = roleColor,
-                                onClick = {
-                                    navController.navigate(
-                                        Screen.ArtworkDetail.passArtworkId(
-                                            item.id)
-                                    )
-                                }
+
+                item {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Search artwork...") },
+                        leadingIcon = {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = roleColor)
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = roleColor,
+                            focusedLabelColor = roleColor,
+                            cursorColor = roleColor
+                        ),
+                        shape = RoundedCornerShape(15.dp)
+                    )
+                }
+
+                item {
+                    TabRow(
+                        selectedTabIndex = selectedTab,
+                        containerColor = Color.Transparent,
+                        contentColor = roleColor,
+                        indicator = { tabPositions ->
+                            TabRowDefaults.SecondaryIndicator(
+                                Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                                color = roleColor
+                            )
+                        },
+                        divider = {}
+                    ) {
+                        tabs.forEachIndexed { index, string ->
+                            Tab(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                text = { Text(string) },
+                                selectedContentColor = roleColor,
+                                unselectedContentColor = Color.Gray
                             )
                         }
                     }
+                }
+
+                if (displayList.isEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(200.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "No media items to display",
+                                color = roleColor
+                            )
+                        }
+                    }
+                } else {
+                    items(displayList) { item ->
+                        MediaListCard(
+                            item = item,
+                            accentColor = roleColor,
+                            onClick = {
+                                navController.navigate(
+                                    Screen.ArtworkDetail.passArtworkId(
+                                        item.id
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+                
+                item {
+                    Spacer(modifier = Modifier.height(80.dp))
                 }
             }
         }
@@ -257,85 +336,143 @@ fun DashboardScreen(navController: NavController,
 fun MediaListCard(item: MediaItem, accentColor: Color = MaterialTheme.colorScheme.primary, onClick: () -> Unit){
     Card(
         modifier=Modifier.fillMaxWidth().clickable{onClick()}  ,
-        shape= RoundedCornerShape(16.dp),
+        shape= RoundedCornerShape(18.dp),
         colors= CardDefaults.cardColors(
             containerColor=MaterialTheme.colorScheme.surface
-        ), elevation = CardDefaults.cardElevation(2.dp)
+        ), elevation = CardDefaults.cardElevation(6.dp)
     ) {
-        Row(
-            modifier=Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier=Modifier.padding(16.dp)
         ) {
             //thumbnail or placeholder depending on category
-            if(item.category == "Image"){
+            if(item.category in listOf("Painted artwork", "Metal artwork", "Recycled artwork", "Image")){
                 AsyncImage(
                     model = item.imageUrl,
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(72.dp)
+                    modifier = Modifier.fillMaxWidth().height(200.dp)
                         .clip(RoundedCornerShape(12.dp))
                 )
-
             }
             else {
                 Box(contentAlignment = Alignment.Center,
-                    modifier=Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)
-                    )){
+                    modifier=Modifier.fillMaxWidth().height(150.dp)
+                        .background(accentColor.copy(0.1f), RoundedCornerShape(12.dp))
+                ){
                     Icon(
                         Icons.Default.Category,
                         contentDescription = item.category,
                         tint = accentColor,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(48.dp)
                     )
                 }
             }
 
 
-            Spacer(Modifier.width(12.dp))
-            Column(modifier=Modifier.weight(1f)){
-                Text(
-                    item.title,
-                    maxLines = 1,
-                    style= MaterialTheme.typography.labelSmall,
-                    color= MaterialTheme.colorScheme.onSurface,
-                    overflow= TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    item.ownerName,
-                    style=MaterialTheme.typography.labelSmall,
-                    color= MaterialTheme.colorScheme.onSurface.copy(0.5f)
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ){
-                    Icon(Icons.Default.Category,
-                        null,
-                        tint=accentColor,
-                        modifier=Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.height(12.dp))
+            
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier=Modifier.weight(1f)){
+                    Text(
+                        item.title,
+                        style= MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color= accentColor,
+                        maxLines = 1,
+                        overflow= TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         item.category,
-                        color= accentColor,
-                        style= MaterialTheme.typography.labelSmall
+                        style= MaterialTheme.typography.bodyMedium,
+                        color= Color.Gray
+                    )
+                    if (item.price > 0) {
+                        Text(
+                            "KES ${item.price}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = accentColor,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                
+                Surface(
+                    color=if(item.isPublic == "Public") accentColor
+                    else MaterialTheme.colorScheme.error,
+                    shape= RoundedCornerShape(20.dp)
+                ) {
+                    Text(
+                        if(item.isPublic == "Public") "Public" else "Private",
+                        style= MaterialTheme.typography.labelSmall,
+                        modifier=Modifier.padding(horizontal = 10.dp,
+                            vertical = 4.dp),
+                        color=MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
-            Surface(
-                color=if(item.isPublic == "Public") accentColor
-                else MaterialTheme.colorScheme.error,
-                shape= RoundedCornerShape(20.dp)
-            ) {
-                Text(
-                    if(item.isPublic == "Public") "Public" else "Private",
-                    style= MaterialTheme.typography.labelSmall,
-                    modifier=Modifier.padding(horizontal = 10.dp,
-                        vertical = 4.dp),
-                    color=MaterialTheme.colorScheme.onPrimary
-                )
-            }
 
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(accentColor, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = (item.ownerName.firstOrNull() ?: 'A').uppercaseChar().toString(),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                Spacer(Modifier.width(10.dp))
+
+                Column {
+                    Text(
+                        text = item.ownerName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Artist",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
+                }
+            }
+            
+            Spacer(Modifier.height(16.dp))
+            
+            // Interaction Row (Like, Comment, Share)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { /* TODO: Like */ }) {
+                        Icon(Icons.Default.FavoriteBorder, "Like", tint = Color.Gray)
+                    }
+                    Text("24", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                    
+                    Spacer(Modifier.width(16.dp))
+                    
+                    IconButton(onClick = { /* TODO: Comment */ }) {
+                        Icon(Icons.Default.ChatBubbleOutline, "Comment", tint = Color.Gray)
+                    }
+                    Text("12", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                }
+                
+                IconButton(onClick = { /* TODO: Share */ }) {
+                    Icon(Icons.Default.Share, "Share", tint = Color.Gray)
+                }
+            }
         }
     }
 }

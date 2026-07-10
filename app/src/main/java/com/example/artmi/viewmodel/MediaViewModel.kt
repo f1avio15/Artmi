@@ -104,7 +104,8 @@ class MediaViewModel : ViewModel() {
         category: String,
         isPublic: Boolean,
         uri: Uri,
-        ownerName: String
+        ownerName: String,
+        price: Double = 0.0
     ) {
         val userId = auth.currentUser?.uid ?: return
         viewModelScope.launch {
@@ -123,7 +124,8 @@ class MediaViewModel : ViewModel() {
                     category = category,
                     isPublic = if (isPublic) "Public" else "Private",
                     ownerName = ownerName,
-                    ownerId = userId
+                    ownerId = userId,
+                    price = price
                 )
 
                 docRef.set(mediaItem.toMap()).await()
@@ -138,6 +140,7 @@ class MediaViewModel : ViewModel() {
 
     fun seedArtworks(ownerId: String, ownerName: String) {
         viewModelScope.launch {
+            _mediaState.value = MediaState.Loading
             try {
                 val seedData = listOf(
                     MediaItem(
@@ -147,7 +150,8 @@ class MediaViewModel : ViewModel() {
                         category = "Painted artwork",
                         isPublic = "Public",
                         ownerName = ownerName,
-                        ownerId = ownerId
+                        ownerId = ownerId,
+                        price = 15000.0
                     ),
                     MediaItem(
                         title = "Industrial Soul",
@@ -156,7 +160,8 @@ class MediaViewModel : ViewModel() {
                         category = "Metal artwork",
                         isPublic = "Public",
                         ownerName = ownerName,
-                        ownerId = ownerId
+                        ownerId = ownerId,
+                        price = 45000.0
                     ),
                     MediaItem(
                         title = "Ocean Guardian",
@@ -165,7 +170,8 @@ class MediaViewModel : ViewModel() {
                         category = "Recycled artwork",
                         isPublic = "Public",
                         ownerName = ownerName,
-                        ownerId = ownerId
+                        ownerId = ownerId,
+                        price = 12000.0
                     )
                 )
 
@@ -178,7 +184,9 @@ class MediaViewModel : ViewModel() {
                 loadPublicMedia()
                 loadMyMedia()
                 loadAllMedia()
+                _mediaState.value = MediaState.Success("Sample artworks added successfully!")
             } catch (e: Exception) {
+                _mediaState.value = MediaState.Error(e.message ?: "Failed to seed artworks")
                 e.printStackTrace()
             }
         }

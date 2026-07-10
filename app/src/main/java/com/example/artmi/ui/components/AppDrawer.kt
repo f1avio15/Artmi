@@ -4,14 +4,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.artmi.model.UserProfile
 import com.example.artmi.model.UserRole
@@ -23,6 +21,7 @@ fun AppDrawer(
     onDashboardClick: () -> Unit,
     onUploadClick: () -> Unit,
     onProfileClick: () -> Unit,
+    onMessagesClick: () -> Unit = {},
     onLogoutClick: () -> Unit,
 ){
     //role references
@@ -77,6 +76,13 @@ fun AppDrawer(
             icon = {Icon(Icons.Default.CloudUpload,null)},
             selected = currentRoute == "upload_media",
             onClick = onUploadClick,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        NavigationDrawerItem(
+            label = {Text("Messages")},
+            icon = {Icon(Icons.Default.Mail,null)},
+            selected = currentRoute == "chat_list",
+            onClick = onMessagesClick,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
         NavigationDrawerItem(

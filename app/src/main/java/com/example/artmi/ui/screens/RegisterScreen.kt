@@ -41,7 +41,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import com.example.artmi.viewmodel.AuthState
 import com.example.artmi.viewmodel.AuthViewModel
 
-//Custom colours
+//Custom colors
 // These are now handled in the theme but imported for direct use if needed
 
 @Composable

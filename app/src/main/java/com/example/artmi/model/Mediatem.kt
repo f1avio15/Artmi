@@ -36,6 +36,7 @@ data class MediaItem(
     @get:PropertyName("ownerId") @set:PropertyName("ownerId") var ownerId: String = "",
     @get:PropertyName("isPublic") @set:PropertyName("isPublic") var isPublic: String = "",
     @get:PropertyName("category") @set:PropertyName("category") var category: String = "",
+    @get:PropertyName("price") @set:PropertyName("price") var price: Double = 0.0,
     @get:PropertyName("uploadedAt") @set:PropertyName("uploadedAt") var uploadedAt: Timestamp = Timestamp.now()
 ) {
     // fire store needs what we call a non-arg constructor
@@ -48,6 +49,7 @@ data class MediaItem(
         "ownerId" to ownerId,
         "isPublic" to isPublic,
         "category" to category,
+        "price" to price,
         "uploadedAt" to uploadedAt
     )
 }

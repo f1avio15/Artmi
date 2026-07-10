@@ -1,7 +1,5 @@
 package com.example.artmi.ui.components
 
-// ui/components/MediaPlayer.kt
-
 
 import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxWidth

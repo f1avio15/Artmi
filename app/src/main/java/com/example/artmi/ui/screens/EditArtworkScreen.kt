@@ -39,6 +39,7 @@ fun EditArtworkScreen(
 
     var title by remember { mutableStateOf(item.title) }
     var description by remember { mutableStateOf(item.description) }
+    var price by remember { mutableStateOf(item.price.toString()) }
     var category by remember { mutableStateOf(item.category) }
     var isPublic by remember { mutableStateOf(item.isPublic == "Public") }
 
@@ -92,14 +93,33 @@ fun EditArtworkScreen(
                 shape = RoundedCornerShape(12.dp)
             )
 
+            OutlinedTextField(
+                value = price,
+                onValueChange = { price = it },
+                label = { Text("Price (KES)") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
+
             Text("Category", style = MaterialTheme.typography.labelSmall, color = roleColor)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                categories.forEach { cat ->
-                    FilterChip(
-                        selected = category == cat,
-                        onClick = { category = cat },
-                        label = { Text(cat) }
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    categories.take(2).forEach { cat ->
+                        FilterChip(
+                            selected = category == cat,
+                            onClick = { category = cat },
+                            label = { Text(cat) }
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    categories.drop(2).forEach { cat ->
+                        FilterChip(
+                            selected = category == cat,
+                            onClick = { category = cat },
+                            label = { Text(cat) }
+                        )
+                    }
                 }
             }
 
@@ -119,7 +139,8 @@ fun EditArtworkScreen(
                         title = title,
                         description = description,
                         category = category,
-                        isPublic = if (isPublic) "Public" else "Private"
+                        isPublic = if (isPublic) "Public" else "Private",
+                        price = price.toDoubleOrNull() ?: 0.0
                     )
                     mediaViewModel.updateMedia(updatedItem)
                 },
